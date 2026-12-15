@@ -76,11 +76,11 @@ torchrun --standalone --nproc_per_node=2 --module bssm.cli pretrain --stage tapt
 
 Each asset is the exact final TAPT checkpoint used to fine-tune the corresponding reported model, with optimizer, scheduler, scaler and RNG state removed. The full model state is retained for strict loading, including the pretraining token head and classifier tensors; fine-tuning initializes its downstream head as in the original code.
 
-Download BSAM-small from release `v1.0`:
+Download BSAM-small from release `v1.1`:
 
 ```bash
 mkdir -p checkpoints
-curl -L --fail https://github.com/zhangzihan-is-good/BSSM/releases/download/v1.0/bsam-small-backbone.pt -o checkpoints/bsam-small-backbone.pt
+curl -L --fail https://github.com/zhangzihan-is-good/BSSM/releases/download/v1.1/bsam-small-backbone.pt -o checkpoints/bsam-small-backbone.pt
 echo '2a81854d4ebf5e8b73c2b83ef0266df57ea59ee14b2d8cce0ed19f4c89be30db  checkpoints/bsam-small-backbone.pt' | sha256sum -c -
 ```
 
