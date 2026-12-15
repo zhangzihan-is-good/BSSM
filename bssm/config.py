@@ -91,6 +91,8 @@ class BSSMConfig:
     ft_power_embedding_lr_scale: float = 10.0
     ft_aug_sr_prob: float = 0.0
     ft_aug_sr_segments: int = 8
+    ft_aug_noise_std: float = 0.0
+    ft_aug_channel_dropout: float = 0.0
     ft_spatial_adapter_lr_scale: float = 10.0
     ft_warmup_frozen_epochs: int = 0
     downstream_patch_stride: Optional[int] = None
@@ -138,6 +140,10 @@ class BSSMConfig:
             raise ValueError("ft_aug_sr_prob must be finite and in [0,1]")
         if not integer(self.ft_aug_sr_segments, 2) or 1000 % self.ft_aug_sr_segments:
             raise ValueError("ft_aug_sr_segments must be an integer >=2 dividing 1000")
+        if not finite(self.ft_aug_noise_std, 0.0):
+            raise ValueError("ft_aug_noise_std must be finite and nonnegative")
+        if not finite(self.ft_aug_channel_dropout, 0.0) or self.ft_aug_channel_dropout > 1:
+            raise ValueError("ft_aug_channel_dropout must be finite and in [0,1]")
         if not finite(self.ft_spatial_adapter_lr_scale, 0.0, strict=True):
             raise ValueError("ft_spatial_adapter_lr_scale must be finite and positive")
         if not integer(self.ft_warmup_frozen_epochs, 0):

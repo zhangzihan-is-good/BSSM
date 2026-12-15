@@ -23,6 +23,27 @@ from .runtime import _autocast, load_backbone_state, set_seed
 from .model import BSSM
 from .signal_processing import process_signal, signal_processing_signature
 
+
+def apply_ft_augmentation(batch: torch.Tensor, config: BSSMConfig) -> torch.Tensor:
+    """Augment a training batch [trial, channel, time], without changing its source.
+
+    The caller invokes this only for training. Keeping all options disabled is
+    an exact no-op and consumes no random numbers, preserving prior runs.
+    """
+    if config.ft_aug_noise_std == 0 and config.ft_aug_channel_dropout == 0:
+        return batch
+    if batch.ndim != 3 or not batch.is_floating_point():
+        raise ValueError("Fine-tuning augmentation requires floating [B,C,T] data")
+    output = batch
+    trial_std = batch.std(dim=(1, 2), keepdim=True, unbiased=False)
+    if config.ft_aug_noise_std:
+        output = output + torch.randn_like(output) * trial_std * config.ft_aug_noise_std
+    if config.ft_aug_channel_dropout:
+        keep = torch.rand((len(batch), batch.shape[1], 1), device=batch.device) >= config.ft_aug_channel_dropout
+        output = output * keep.to(batch.dtype)
+    return output
+
+
 @dataclass
 class DownstreamDataset:
     root: Path
@@ -376,6 +397,8 @@ def train_network(dataset, train_indices, config, checkpoint, device):
         for start in range(0, len(order), config.ft_batch_size):
             chosen = order[start:start + config.ft_batch_size]
             x = _window_batch(train_data, chosen, config, device, rng=rng, sr=sr)
+            if config.ft_aug_noise_std or config.ft_aug_channel_dropout:
+                x = apply_ft_augmentation(x, config)
             y = torch.tensor(labels[chosen], device=device)
             multiplier = ((update + 1) / warmup if warmup and update < warmup else
                           0.5 * (1 + math.cos(math.pi * (update - warmup) / max(1, total_steps - warmup))))
