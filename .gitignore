@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+raw/
+processed/
+processed139/
+work/
+results/
+checkpoints/
+*.pt
